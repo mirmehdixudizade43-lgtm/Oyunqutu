@@ -1,0 +1,516 @@
+```html
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OyunQutu — Cute Board Games</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-grad: linear-gradient(160deg, #ffe6f2 0%, #e6f3ff 50%, #f3e8ff 100%);
+      --text-main: #3d315b;
+      --text-soft: #7b6d9e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #ffd6e7 0%, #d4e8ff 50%, #e8d8ff 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    /* Strict hidden rule so no invisible layer can ever intercept taps */
+    .hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    /* Vertical Phone-like App Shell */
+    #app-shell {
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 920px;
+      background: var(--bg-grad);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(84, 56, 130, 0.22);
+    }
+
+    @media (min-width: 500px) {
+      #app-shell {
+        height: 94dvh;
+        border-radius: 36px;
+        border: 6px solid rgba(255, 255, 255, 0.85);
+      }
+    }
+
+    /* Cute floating background blobs */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(2px);
+      opacity: 0.45;
+      pointer-events: none;
+      animation: floatBlob 7s ease-in-out infinite;
+      z-index: 0;
+    }
+    @keyframes floatBlob {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-14px) scale(1.06); }
+    }
+
+    /* Bouncy Cute Buttons */
+    .btn-cute {
+      transition: transform 0.14s cubic-bezier(.34,1.56,.64,1), box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+    .btn-cute:active {
+      transform: translateY(4px) scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ff85b3 0%, #ff5c93 100%);
+      color: white;
+      box-shadow: 0 6px 0 #d93c73, 0 12px 24px rgba(255, 92, 147, 0.35);
+      border: 3px solid #fff;
+    }
+    .btn-primary:active {
+      box-shadow: 0 2px 0 #d93c73, 0 6px 12px rgba(255, 92, 147, 0.3);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #b594ff 0%, #8f63ff 100%);
+      color: white;
+      box-shadow: 0 6px 0 #6a3ee0, 0 12px 24px rgba(143, 99, 255, 0.32);
+      border: 3px solid #fff;
+    }
+    .btn-secondary:active {
+      box-shadow: 0 2px 0 #6a3ee0, 0 6px 12px rgba(143, 99, 255, 0.28);
+    }
+
+    .btn-soft {
+      background: rgba(255,255,255,0.92);
+      color: var(--text-main);
+      box-shadow: 0 5px 0 rgba(130, 108, 170, 0.18), 0 8px 18px rgba(84, 56, 130, 0.08);
+      border: 2.5px solid #fff;
+    }
+
+    /* Screens */
+    .screen {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      padding: calc(18px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen.active {
+      display: flex;
+      animation: fadeSlideIn 0.26s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Logo bounce */
+    .logo-float {
+      animation: logoBounce 3s ease-in-out infinite;
+    }
+    @keyframes logoBounce {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-7px) rotate(1deg); }
+    }
+
+    /* Avatar & Frames */
+    .avatar-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #fff;
+      transition: all 0.2s ease;
+    }
+    .frame-none { border: 4px solid #fff; box-shadow: 0 6px 14px rgba(0,0,0,0.1); }
+    .frame-gold { border: 5px solid #ffd43b; box-shadow: 0 0 0 3px #fff5c0, 0 6px 16px rgba(255,193,7,0.45); }
+    .frame-pink { border: 5px solid #ff5c93; box-shadow: 0 0 0 3px #ffd0e0, 0 6px 16px rgba(255,92,147,0.45); }
+    .frame-mint { border: 5px solid #38d9a9; box-shadow: 0 0 0 3px #c3fae8, 0 6px 16px rgba(56,217,169,0.45); }
+    .frame-lavender { border: 5px solid #9775fa; box-shadow: 0 0 0 3px #e5dbff, 0 6px 16px rgba(151,117,250,0.45); }
+    .frame-dark { border: 5px solid #343a40; box-shadow: 0 0 0 3px #ced4da, 0 6px 16px rgba(0,0,0,0.3); }
+    .frame-rainbow {
+      border: 5px solid transparent;
+      background: linear-gradient(#fff,#fff) padding-box,
+                  conic-gradient(#ff6b6b,#ffd43b,#51cf66,#339af0,#cc5de8,#ff6b6b) border-box;
+      box-shadow: 0 6px 18px rgba(155,114,255,0.4);
+    }
+    .frame-dashed {
+      border: 5px dashed #ff8787;
+      box-shadow: 0 6px 14px rgba(255,135,135,0.35);
+    }
+
+    /* Sticker Positions */
+    .sticker-badge {
+      position: absolute;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.22));
+      pointer-events: none;
+      z-index: 4;
+    }
+    .sticker-crown { top: -32%; left: 50%; transform: translateX(-50%) rotate(-4deg); font-size: 0.56em; }
+    .sticker-bow { top: -10%; right: -16%; transform: rotate(22deg); font-size: 0.52em; }
+    .sticker-skull { top: -30%; left: 50%; transform: translateX(-50%); font-size: 0.50em; }
+    .sticker-goat { top: -22%; left: -20%; transform: rotate(-16deg); font-size: 0.50em; }
+    .sticker-star { bottom: -10%; right: -14%; transform: rotate(12deg); font-size: 0.44em; }
+    .sticker-fire { top: -26%; right: -10%; transform: rotate(10deg); font-size: 0.46em; }
+
+    /* Boards */
+    .ttt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+    .ttt-cell {
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 24px;
+      border: 3px solid #fff;
+      box-shadow: 0 6px 0 rgba(123, 109, 158, 0.16), 0 10px 20px rgba(84, 56, 130, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+    .ttt-cell:active { transform: scale(0.94); }
+    .ttt-cell.win {
+      background: #fff3bf;
+      border-color: #ffd43b;
+      animation: popWin 0.5s ease infinite alternate;
+    }
+    @keyframes popWin {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .board-8x8 {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: 100%;
+      max-width: 388px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 5px solid #fff;
+      box-shadow: 0 12px 28px rgba(84, 56, 130, 0.22);
+    }
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .sq-light { background: #fff4fa; }
+    .sq-dark-checkers { background: #c5a3ff; }
+    /* Classic Black & White Chessboard */
+    .sq-light-chess { background: #f8fafc; }
+    .sq-dark-chess { background: #262626; }
+    .sq-selected {
+      box-shadow: inset 0 0 0 4px #ff5c93 !important;
+      background: #ffe0ec !important;
+    }
+    .sq-last {
+      background: #fff3bf !important;
+    }
+    .sq-check {
+      background: #ffa8a8 !important;
+      animation: pulseCheck 0.8s ease-in-out infinite alternate;
+    }
+    @keyframes pulseCheck {
+      from { box-shadow: inset 0 0 0 3px #fa5252; }
+      to { box-shadow: inset 0 0 0 6px #e03131; }
+    }
+    .move-dot::after {
+      content: '';
+      position: absolute;
+      width: 32%;
+      height: 32%;
+      border-radius: 50%;
+      background: rgba(255, 92, 147, 0.72);
+      box-shadow: 0 2px 6px rgba(255,92,147,0.4);
+      pointer-events: none;
+    }
+    .capture-ring::after {
+      content: '';
+      position: absolute;
+      width: 82%;
+      height: 82%;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 77, 109, 0.85);
+      pointer-events: none;
+    }
+
+    /* Checkers Pieces */
+    .checker-piece {
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      position: relative;
+      pointer-events: none;
+      transition: transform 0.15s ease;
+    }
+    .checker-white {
+      background: radial-gradient(circle at 35% 30%, #ffffff, #ffe3ee 75%, #ffc2d9);
+      border: 3px solid #fff;
+      box-shadow: 0 4px 0 #e0a3ba, 0 6px 10px rgba(0,0,0,0.18);
+    }
+    .checker-black {
+      background: radial-gradient(circle at 35% 30%, #7d5fff, #4a359e 75%, #342178);
+      border: 3px solid #b8a5ff;
+      box-shadow: 0 4px 0 #241459, 0 6px 10px rgba(0,0,0,0.28);
+    }
+
+    /* Chess Pieces (Crisp Inline SVG) */
+    .chess-piece-svg {
+      width: 82%;
+      height: 82%;
+      pointer-events: none;
+      display: block;
+      transition: transform 0.12s ease;
+    }
+    .chess-svg-white {
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+    }
+    .chess-svg-black {
+      filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.45));
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(52, 36, 84, 0.48);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+      z-index: 50;
+    }
+    .modal-overlay.active {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 410px;
+      max-height: 88dvh;
+      background: linear-gradient(180deg, #fff9fc 0%, #f4f0ff 100%);
+      border-radius: 30px;
+      border: 4px solid #fff;
+      box-shadow: 0 18px 42px rgba(52, 36, 84, 0.28);
+      padding: 20px;
+      overflow-y: auto;
+      scrollbar-width: none;
+      animation: popIn 0.24s cubic-bezier(.34,1.56,.64,1);
+    }
+    .modal-card::-webkit-scrollbar { display: none; }
+    @keyframes popIn {
+      from { transform: scale(0.88) translateY(16px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Option chips */
+    .chip-selected {
+      background: #ffebf2 !important;
+      border-color: #ff5c93 !important;
+      box-shadow: 0 0 0 3px rgba(255,92,147,0.22);
+      transform: scale(1.04);
+    }
+
+    /* RTL Support */
+    [dir="rtl"] { text-align: right; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Cute background blobs -->
+    <div class="blob" style="width:140px;height:140px;background:#ffb3d1;top:-30px;left:-30px;"></div>
+    <div class="blob" style="width:120px;height:120px;background:#b8e1ff;bottom:40px;right:-25px;animation-delay:1.5s;"></div>
+    <div class="blob" style="width:90px;height:90px;background:#d8c4ff;top:42%;left:-20px;animation-delay:3s;"></div>
+
+    <!-- ==================== 1. HOME SCREEN ==================== -->
+    <section id="screen-home" class="screen active justify-between items-center text-center">
+      <!-- Top cute badge -->
+      <div class="w-full flex justify-between items-center pt-1">
+        <span id="home-lang-badge" class="bg-white/85 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm border border-white flex items-center gap-1.5">
+          🇦🇿 AZ
+        </span>
+        <button type="button" id="home-sound-btn" class="btn-cute bg-white/85 w-10 h-10 rounded-full flex items-center justify-center text-lg shadow-sm border border-white" title="Sound">
+          🔊
+        </button>
+      </div>
+
+      <!-- Cute SVG Logo -->
+      <div class="flex flex-col items-center my-2">
+        <div class="logo-float mb-2">
+          <svg width="132" height="118" viewBox="0 0 140 124" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="70" cy="112" rx="46" ry="8" fill="#8e6bb8" fill-opacity="0.18"/>
+            <path d="M46 32L52 14L70 26L88 14L94 32H46Z" fill="#FFD43B" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round"/>
+            <circle cx="52" cy="12" r="4" fill="#FF6B9D" stroke="#fff" stroke-width="2"/>
+            <circle cx="70" cy="22" r="4" fill="#38D9A9" stroke="#fff" stroke-width="2"/>
+            <circle cx="88" cy="12" r="4" fill="#9775FA" stroke="#fff" stroke-width="2"/>
+            <rect x="20" y="28" width="100" height="78" rx="28" fill="url(#boxGrad)" stroke="#FFFFFF" stroke-width="5"/>
+            <rect x="34" y="42" width="16" height="16" rx="5" fill="#fff" fill-opacity="0.45"/>
+            <rect x="52" y="42" width="16" height="16" rx="5" fill="#fff" fill-opacity="0.18"/>
+            <rect x="72" y="42" width="16" height="16" rx="5" fill="#fff" fill-opacity="0.45"/>
+            <rect x="90" y="42" width="16" height="16" rx="5" fill="#fff" fill-opacity="0.18"/>
+            <circle cx="52" cy="70" r="8.5" fill="#3D315B"/>
+            <circle cx="49.5" cy="67" r="2.8" fill="#FFFFFF"/>
+            <circle cx="88" cy="70" r="8.5" fill="#3D315B"/>
+            <circle cx="85.5" cy="67" r="2.8" fill="#FFFFFF"/>
+            <ellipse cx="38" cy="79" rx="7" ry="4.5" fill="#FF87B2" fill-opacity="0.65"/>
+            <ellipse cx="102" cy="79" rx="7" ry="4.5" fill="#FF87B2" fill-opacity="0.65"/>
+            <path d="M60 77C63 85 77 85 80 77" stroke="#3D315B" stroke-width="4.5" stroke-linecap="round"/>
+            <text x="10" y="54" font-size="18" font-weight="900" fill="#FF5C93" stroke="#fff" stroke-width="1">X</text>
+            <text x="118" y="88" font-size="18" font-weight="900" fill="#38D9A9" stroke="#fff" stroke-width="1">O</text>
+            <defs>
+              <linearGradient id="boxGrad" x1="20" y1="28" x2="120" y2="106" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFB3D9"/>
+                <stop offset="0.52" stop-color="#C8B6FF"/>
+                <stop offset="1" stop-color="#A5D8FF"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <h1 class="text-4xl font-extrabold tracking-tight" style="color:#432f6e;text-shadow:0 3px 0 #fff;">
+          OyunQutu
+        </h1>
+        <p id="home-subtitle" class="text-sm font-semibold text-[#7b6d9e] mt-1">
+          Şahmat • Dama • X-0
+        </p>
+      </div>
+
+      <!-- Profile Preview Card -->
+      <button type="button" id="home-profile-card" class="btn-cute w-full max-w-[310px] bg-white/88 backdrop-blur rounded-3xl p-4 border-4 border-white shadow-lg flex items-center gap-4 text-start">
+        <div id="home-avatar-preview" class="avatar-wrap frame-gold" style="width:66px;height:66px;font-size:2.1rem;flex-shrink:0;">
+          🐱
+          <span class="sticker-badge sticker-crown">👑</span>
+        </div>
+        <div class="flex flex-col items-start text-start overflow-hidden flex-1">
+          <span id="home-player-label" class="text-[11px] font-bold uppercase tracking-wider text-[#ff6b9d]">Oyunçu</span>
+          <span id="home-player-name" class="text-xl font-bold text-[#3d315b] truncate w-full">Şirin Oyunçu</span>
+          <span id="home-tap-edit" class="text-xs font-semibold text-[#8c7eb0]">Düzəltmək üçün toxun ✨</span>
+        </div>
+      </button>
+
+      <!-- Main Buttons (Oyna & Ayarlar right below it) -->
+      <div class="w-full max-w-[310px] flex flex-col gap-3.5 mb-2">
+        <button type="button" id="btn-play" class="btn-cute btn-primary w-full py-4 rounded-[28px] text-2xl font-bold flex items-center justify-center gap-2.5">
+          <span>🎮</span>
+          <span id="btn-play-text">Oyna</span>
+        </button>
+
+        <button type="button" id="btn-settings" class="btn-cute btn-secondary w-full py-3.5 rounded-[26px] text-xl font-bold flex items-center justify-center gap-2.5">
+          <span>⚙️</span>
+          <span id="btn-settings-text">Ayarlar</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. GAME SELECT SCREEN ==================== -->
+    <section id="screen-games" class="screen hidden">
+      <div class="flex items-center justify-between mb-4">
+        <button type="button" id="btn-games-back" class="btn-cute btn-soft px-3.5 py-2 rounded-2xl font-bold text-sm flex items-center gap-1">
+          ⬅️ <span class="t-back">Geri</span>
+        </button>
+        <h2 id="title-choose-game" class="text-xl font-extrabold text-[#432f6e]">Oyun Seç</h2>
+        <div class="w-16"></div>
+      </div>
+
+      <div class="flex flex-col gap-4 flex-1 justify-center">
+        <!-- Chess -->
+        <button type="button" id="btn-select-chess" class="btn-cute bg-white/92 rounded-3xl p-4 border-4 border-white shadow-lg flex items-center gap-4 text-start">
+          <div class="min-w-[72px] min-h-[72px] rounded-2xl flex items-center justify-center text-4xl" style="background:linear-gradient(135deg,#c5dcff,#e3f0ff);">
+            ♛
+          </div>
+          <div class="flex-1">
+            <h3 id="game-chess-title" class="text-2xl font-bold text-[#3d315b]">Şahmat</h3>
+            <p id="game-chess-desc" class="text-xs font-semibold text-[#7b6d9e] mt-0.5">Klassik 8×8 strategiya oyunu</p>
+          </div>
+          <span class="text-2xl">✨</span>
+        </button>
+
+        <!-- Checkers -->
+        <button type="button" id="btn-select-checkers" class="btn-cute bg-white/92 rounded-3xl p-4 border-4 border-white shadow-lg flex items-center gap-4 text-start">
+          <div class="min-w-[72px] min-h-[72px] rounded-2xl flex items-center justify-center text-4xl" style="background:linear-gradient(135deg,#e2d1ff,#f3ebff);">
+            🔴
+          </div>
+          <div class="flex-1">
+            <h3 id="game-checkers-title" class="text-2xl font-bold text-[#3d315b]">Dama</h3>
+            <p id="game-checkers-desc" class="text-xs font-semibold text-[#7b6d9e] mt-0.5">Diaqonal gediş və dama olmaq</p>
+          </div>
+          <span class="text-2xl">🎀</span>
+        </button>
+
+        <!-- Tic-Tac-Toe -->
+        <button type="button" id="btn-select-ttt" class="btn-cute bg-white/92 rounded-3xl p-4 border-4 border-white shadow-lg flex items-center gap-4 text-start">
+          <div class="min-w-[72px] min-h-[72px] rounded-2xl flex items-center justify-center text-3xl font-black text-[#ff5c93]" style="background:linear-gradient(135deg,#ffd6e7,#fff0f6);">
+            X O
+          </div>
+          <div class="flex-1">
+            <h3 id="game-ttt-title" class="text-2xl font-bold text-[#3d315b]">X-0 (Tic-Tac-Toe)</h3>
+            <p id="game-ttt-desc" class="text-xs font-semibold text-[#7b6d9e] mt-0.5">Sürətli 3×3 əyləncəli oyun</p>
+          </div>
+          <span class="text-2xl">💖</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. MODE SELECT SCREEN ==================== -->
+    <section id="screen-mode" class="screen hidden">
+      <div class="flex items-center justify-between mb-4">
+        <button type="button" id="btn-mode-back" class="btn-cute btn-soft px-3.5 py-2 rounded-2xl font-bold text-sm flex items-center gap-1">
+          ⬅️ <span class="t-back">Geri</span>
+        </button>
+        <h2 id="title-choose-mode" class="text-xl font-extrabold text-[#432f6e]">Rejim Seç</h2>
+        <div class="w-16"></div>
+     
